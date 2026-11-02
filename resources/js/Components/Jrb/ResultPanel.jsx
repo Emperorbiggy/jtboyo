@@ -135,6 +135,17 @@ export default function ResultPanel({ result, continueTo }) {
             </Link>
           )}
 
+          {result.raw && (
+            <details className="mt-4 rounded-md border border-black/10 bg-white/60">
+              <summary className="cursor-pointer select-none px-3 py-2 text-xs font-medium text-gray-600">
+                Raw JRB response · HTTP {result.raw.status || '—'}
+              </summary>
+              <pre className="max-h-80 overflow-auto border-t border-black/10 bg-slate-900 p-3 font-mono text-xs leading-relaxed text-emerald-200">
+                {typeof result.raw.body === 'string' ? result.raw.body : JSON.stringify(result.raw.body, null, 2)}
+              </pre>
+            </details>
+          )}
+
         </div>
       </div>
     </div>

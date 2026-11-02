@@ -12,6 +12,7 @@ import {
   FaKey,
   FaBook,
   FaUserShield,
+  FaListAlt,
   FaQuestionCircle,
   FaBars,
   FaTimes,
@@ -55,6 +56,7 @@ const NAV = [
     group: 'Administration',
     items: [
       { label: 'Admins', href: '/admins', icon: FaUserShield, permission: 'admins.manage' },
+      { label: 'JRB Activity Log', href: '/jrb-logs', icon: FaListAlt, permission: 'logs.view' },
       { label: 'Partner API Apps', href: '/create-app', icon: FaKey, permission: 'api_keys.manage' },
       { label: 'API Documentation', href: '/developers', icon: FaBook },
     ],

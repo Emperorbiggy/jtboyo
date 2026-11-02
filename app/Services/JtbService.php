@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\JrbLog;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Cache;
@@ -87,7 +88,7 @@ class JtbService
         // Fail loudly here rather than sending an empty login that comes back
         // as a puzzling "Email is required" 400 from JRB.
         if ($this->email === '' || $this->password === '') {
-            Log::error('JRB ✗ Login skipped: credentials are not configured', [
+            Log::channel('jrb')->error('JRB ✗ Login skipped: credentials are not configured', [
                 'JRB_EMAIL_set' => $this->email !== '',
                 'JRB_PASSWORD_set' => $this->password !== '',
                 'JRB_BASE_URL' => $this->baseUrl,
@@ -106,7 +107,7 @@ class JtbService
 
         $startedAt = microtime(true);
 
-        Log::info('JRB → Login request', [
+        Log::channel('jrb')->info('JRB → Login request', [
             'url' => $url,
             'method' => 'POST',
             // The password is a static credential from .env, not diagnostic
@@ -119,12 +120,14 @@ class JtbService
 
             $data = $response->json();
 
-            Log::info('JRB ← Login response', [
+            Log::channel('jrb')->info('JRB ← Login response', [
                 'url' => $url,
                 'status' => $response->status(),
                 'duration_ms' => $this->elapsed($startedAt),
                 'headers' => $this->headers($response),
-                'response' => $data ?? $response->body(),
+                'response' => is_array($data)
+                    ? array_merge($data, array_map(fn () => '[redacted]', array_intersect_key($data, array_flip(['tokenId', 'sessionId']))))
+                    : $response->body(),
             ]);
 
             // The API returns success as the string "true".
@@ -134,14 +137,14 @@ class JtbService
                 return $data['tokenId'];
             }
 
-            Log::error('JRB ✗ Login failed', [
+            Log::channel('jrb')->error('JRB ✗ Login failed', [
                 'url' => $url,
                 'status' => $response->status(),
                 'errorMsg' => $data['errorMsg'] ?? null,
                 'response' => $data ?? $response->body(),
             ]);
         } catch (\Exception $e) {
-            Log::error('JRB ✗ Login exception', [
+            Log::channel('jrb')->error('JRB ✗ Login exception', [
                 'url' => $url,
                 'duration_ms' => $this->elapsed($startedAt),
                 'exception' => $e->getMessage(),
@@ -343,12 +346,11 @@ class JtbService
     protected function lookup(string $path, string $token, string $label, bool $retrying = false): array
     {
         $url = $this->baseUrl . $path;
-        $fullUrl = $url . '?authtoken=' . urlencode($token);
         $startedAt = microtime(true);
 
-        Log::info("JRB → {$label} request", [
+        Log::channel('jrb')->info("JRB → {$label} request", [
             'method' => 'GET',
-            'url' => $fullUrl,
+            'url' => $url,
         ]);
 
         try {
@@ -357,7 +359,7 @@ class JtbService
 
             $body = $response->json();
 
-            Log::info("JRB ← {$label} response", [
+            Log::channel('jrb')->info("JRB ← {$label} response", [
                 'url' => $url,
                 'status' => $response->status(),
                 'duration_ms' => $this->elapsed($startedAt),
@@ -370,7 +372,7 @@ class JtbService
             // or as a message in a 200 body, and either way one fresh login
             // fixes it. The app user's own session is never touched.
             if ($this->isExpiredToken($response->status(), $body) && !$retrying) {
-                Log::info("JRB ↻ {$label}: token rejected, logging in again", [
+                Log::channel('jrb')->info("JRB ↻ {$label}: token rejected, logging in again", [
                     'status' => $response->status(),
                     'body_message' => is_array($body) ? ($body['message'] ?? null) : null,
                 ]);
@@ -389,8 +391,10 @@ class JtbService
                 return ['success' => true, 'data' => $body];
             }
 
+            $this->record($label, 'GET', $path, null, $response->status(), $response->body(), $startedAt);
+
             if ($response->successful()) {
-                Log::warning("JRB ✗ {$label} failed in body (HTTP 200)", [
+                Log::channel('jrb')->warning("JRB ✗ {$label} failed in body (HTTP 200)", [
                     'url' => $url,
                     'body_status' => $body['status'] ?? null,
                     'body_message' => $body['message'] ?? null,
@@ -405,7 +409,9 @@ class JtbService
                 ];
             }
 
-            Log::warning("JRB ✗ {$label} failed", [
+            $this->record($label, 'GET', $path, null, $response->status(), $response->body(), $startedAt);
+
+            Log::channel('jrb')->warning("JRB ✗ {$label} failed", [
                 'url' => $url,
                 'status' => $response->status(),
                 'response' => $body ?? $response->body(),
@@ -423,7 +429,9 @@ class JtbService
             // JRB answered with an HTTP error — that is a result, not an outage.
             $body = $e->response?->json();
 
-            Log::warning("JRB ✗ {$label} failed", [
+            $this->record($label, 'GET', $path, null, $e->response?->status(), $e->response?->body(), $startedAt);
+
+            Log::channel('jrb')->warning("JRB ✗ {$label} failed", [
                 'url' => $url,
                 'status' => $e->response?->status(),
                 'response' => $body ?? $e->response?->body(),
@@ -440,7 +448,9 @@ class JtbService
         } catch (\Exception $e) {
             $failure = $this->describeTransportFailure($e, $label);
 
-            Log::error("JRB ✗ {$label} exception", [
+            $this->record($label, 'GET', $path, null, null, null, $startedAt, $e->getMessage());
+
+            Log::channel('jrb')->error("JRB ✗ {$label} exception", [
                 'url' => $url,
                 'duration_ms' => $this->elapsed($startedAt),
                 'exception' => $e->getMessage(),
@@ -468,11 +478,11 @@ class JtbService
         $fullUrl = $url . '?authtoken=' . urlencode($token);
         $startedAt = microtime(true);
 
-        Log::info("JRB → {$label} request", [
+        Log::channel('jrb')->info("JRB → {$label} request", [
             'method' => 'POST',
-            'url' => $fullUrl,
+            'url' => $url,
             'content_type' => 'application/json',
-            'request' => $payload,
+            'request' => $this->forLog($payload),
         ]);
 
         try {
@@ -488,7 +498,7 @@ class JtbService
 
             $body = $response->json();
 
-            Log::info("JRB ← {$label} response", [
+            Log::channel('jrb')->info("JRB ← {$label} response", [
                 'url' => $url,
                 'status' => $response->status(),
                 'duration_ms' => $this->elapsed($startedAt),
@@ -500,7 +510,7 @@ class JtbService
             // and either way one fresh login fixes it. The app user's own
             // session is never touched.
             if ($this->isExpiredToken($response->status(), $body) && !$retrying) {
-                Log::info("JRB ↻ {$label}: token rejected, logging in again", [
+                Log::channel('jrb')->info("JRB ↻ {$label}: token rejected, logging in again", [
                     'status' => $response->status(),
                     'body_message' => is_array($body) ? ($body['message'] ?? null) : null,
                 ]);
@@ -512,12 +522,14 @@ class JtbService
                 }
             }
 
+            $this->record($label, 'POST', $path, $payload, $response->status(), $response->body(), $startedAt);
+
             if (!$response->successful() || $this->bodyReportsFailure($body)) {
-                Log::warning("JRB ✗ {$label} failed (HTTP {$response->status()})", [
+                Log::channel('jrb')->warning("JRB ✗ {$label} failed (HTTP {$response->status()})", [
                     'url' => $url,
                     'body_status' => $body['status'] ?? null,
                     'body_message' => $body['message'] ?? null,
-                    'request' => $payload,
+                    'request' => $this->forLog($payload),
                     'response' => $body ?? $response->body(),
                 ]);
             }
@@ -532,9 +544,11 @@ class JtbService
             // "No matching MDA taxpayer found") rather than a connectivity message.
             $body = $e->response?->json();
 
-            Log::warning("JRB ✗ {$label} failed (HTTP {$e->response?->status()})", [
+            $this->record($label, 'POST', $path, $payload, $e->response?->status(), $e->response?->body(), $startedAt);
+
+            Log::channel('jrb')->warning("JRB ✗ {$label} failed (HTTP {$e->response?->status()})", [
                 'url' => $url,
-                'request' => $payload,
+                'request' => $this->forLog($payload),
                 'response' => $body ?? $e->response?->body(),
             ]);
 
@@ -543,10 +557,12 @@ class JtbService
                 'body' => $body ?? ['success' => false, 'message' => "JRB returned an error for {$label}."],
             ];
         } catch (\Exception $e) {
-            Log::error("JRB ✗ {$label} exception", [
+            $this->record($label, 'POST', $path, $payload, null, null, $startedAt, $e->getMessage());
+
+            Log::channel('jrb')->error("JRB ✗ {$label} exception", [
                 'url' => $url,
                 'duration_ms' => $this->elapsed($startedAt),
-                'request' => $payload,
+                'request' => $this->forLog($payload),
                 'exception' => $e->getMessage(),
             ]);
 
@@ -560,6 +576,43 @@ class JtbService
                     'reason' => $failure['reason'],
                 ],
             ];
+        }
+    }
+
+    /**
+     * Payload as written to logs: the photo is replaced by its size.
+     */
+    protected function forLog(array $payload): array
+    {
+        if (isset($payload['taxpayerPhoto'])) {
+            $payload['taxpayerPhoto'] = '[base64 image, ' . strlen($payload['taxpayerPhoto']) . ' chars]';
+        }
+
+        return $payload;
+    }
+
+    /**
+     * One row in the JRB Activity Log, with JRB's response exactly as received.
+     * Logging must never break the call itself, so failures here are swallowed.
+     */
+    protected function record(string $label, string $method, string $path, ?array $payload, ?int $status, ?string $raw, float $startedAt, ?string $error = null): void
+    {
+        try {
+            JrbLog::create([
+                'label' => $label,
+                'method' => $method,
+                'endpoint' => $path,
+                'request' => $payload === null ? null : $this->forLog($payload),
+                'http_status' => $status,
+                'response' => $raw,
+                'duration_ms' => (int) round((microtime(true) - $startedAt) * 1000),
+                'error' => $error,
+                'user_id' => auth()->id(),
+                'auth_app_id' => request()?->attributes->get('auth_app_id'),
+                'ip' => request()?->ip(),
+            ]);
+        } catch (\Throwable $e) {
+            Log::channel('jrb')->warning('JRB activity log write failed', ['exception' => $e->getMessage()]);
         }
     }
 

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AdminController;
+use App\Http\Controllers\JrbLogController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\JtbController;
 use Illuminate\Foundation\Application;
@@ -54,6 +55,10 @@ Route::prefix('admins')->middleware(['auth', 'permission:admins.manage'])->group
     Route::patch('/{admin}/status', [AdminController::class, 'toggleStatus'])->name('admins.status');
     Route::delete('/{admin}', [AdminController::class, 'destroy'])->name('admins.destroy');
 });
+
+// Every JRB call with the raw response, for checking what JRB actually returned.
+Route::get('/jrb-logs', [JrbLogController::class, 'index'])
+    ->middleware(['auth', 'permission:logs.view'])->name('jrb-logs.index');
 
 // Connectivity/credentials check for the JRB API, as seen by the web process.
 Route::get('/jrb/token', [JtbController::class, 'getToken'])->middleware(['auth', 'permission:api_keys.manage']);

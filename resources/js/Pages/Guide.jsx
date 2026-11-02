@@ -14,6 +14,7 @@ import {
   FaExclamationTriangle,
   FaTimesCircle,
   FaLock,
+  FaListAlt,
 } from 'react-icons/fa'
 import DashboardLayout from '@/Layouts/DashboardLayout'
 
@@ -31,6 +32,7 @@ const PERMISSION_LABELS = {
   verify: 'Tax ID verification',
   'api_keys.manage': 'Manage partner API keys',
   'admins.manage': 'Manage admins',
+  'logs.view': 'View JRB activity log',
 }
 
 const SECTIONS = [
@@ -43,6 +45,7 @@ const SECTIONS = [
   { id: 'verify', title: 'Tax ID verification', icon: FaIdCard, permissions: ['verify'] },
   { id: 'admins', title: 'Managing admins', icon: FaUserShield, permissions: ['admins.manage'] },
   { id: 'api-keys', title: 'Partner API keys', icon: FaKey, permissions: ['api_keys.manage'] },
+  { id: 'logs', title: 'JRB activity log', icon: FaListAlt, permissions: ['logs.view'] },
   { id: 'help', title: 'Troubleshooting', icon: FaLifeRing },
 ]
 
@@ -340,6 +343,7 @@ export default function Guide() {
                   ['Tax ID verification', 'Verify existing Tax IDs.'],
                   ['Manage partner API keys', 'Create, edit, disable and delete API keys for consultants and partners.'],
                   ['Manage admins', 'Add, edit, deactivate and remove admins (but not super admins).'],
+                  ['View JRB activity log', 'See every JRB call with the raw response.'],
                   ['Super admin', 'Everything above, plus managing other super admins.'],
                 ]}
               />
@@ -380,6 +384,22 @@ export default function Guide() {
                   'The request count and “last used” time show whether a key is in use. Full call history is kept for 90 days in the server’s API log.',
                 ]}
               />
+            </Section>
+
+            <Section section={s.logs} granted={granted}>
+              <P>
+                Shows exactly what JRB returned for each call — useful when a result looks wrong or JRB support asks for
+                details. It records every registration, resolve and verification, and any failed lookup, from the console and
+                from partner API keys. Entries are kept for 90 days.
+              </P>
+              <Steps
+                items={[
+                  <>Open <Go href="/jrb-logs">Administration → JRB Activity Log</Go>.</>,
+                  'Search by NIN, RC number, Tax ID or message, or filter by failed calls or by partner API.',
+                  'Click an entry to see what was sent and JRB’s raw response. Use Copy to send it to JRB support.',
+                ]}
+              />
+              <P>Any result panel also has a “Raw JRB response” section at the bottom showing the same thing for that action.</P>
             </Section>
 
             <Section section={s.help} granted={granted}>

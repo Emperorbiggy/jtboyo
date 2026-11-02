@@ -49,6 +49,9 @@ class VerifyApiAccess
         $authApp->increment('request_count');
         $authApp->update(['last_accessed_at' => now()]);
 
+        // Lets the JRB Activity Log name the partner app behind each call.
+        $request->attributes->set('auth_app_id', $authApp->id);
+
         $response = $next($request);
 
         // One line per call, so each consultant's activity can be traced.

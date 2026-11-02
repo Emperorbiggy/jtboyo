@@ -73,6 +73,15 @@ return [
             'replace_placeholders' => true,
         ],
 
+        // Every request to and response from the JRB API, one file per day.
+        'jrb' => [
+            'driver' => 'daily',
+            'path' => storage_path('logs/jrb.log'),
+            'level' => 'info',
+            'days' => 90,
+            'replace_placeholders' => true,
+        ],
+
         // Partner/consultant API traffic, one file per day.
         'api' => [
             'driver' => 'daily',

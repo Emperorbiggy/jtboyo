@@ -19,3 +19,7 @@ Artisan::command('admin:super {email}', function (string $email) {
     $user->update(['is_super_admin' => true, 'is_active' => true]);
     $this->info("{$user->name} is now an active super admin.");
 })->purpose('Make an existing user an active super admin');
+
+// Drop JRB Activity Log rows older than 90 days. Needs the scheduler cron:
+//   * * * * * php /path/to/artisan schedule:run
+\Illuminate\Support\Facades\Schedule::command('model:prune')->daily();

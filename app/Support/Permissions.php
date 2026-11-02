@@ -24,6 +24,7 @@ class Permissions
         'Administration' => [
             'api_keys.manage' => 'Manage partner API keys',
             'admins.manage' => 'Manage admins',
+            'logs.view' => 'View JRB activity log',
         ],
     ];
 

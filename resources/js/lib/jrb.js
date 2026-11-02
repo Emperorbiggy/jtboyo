@@ -72,7 +72,15 @@ const REGISTRATION_CODES = {
   '004': { tone: 'error', title: 'Validation failed' },
 }
 
+/**
+ * Interpreted result plus what the API actually returned, so the panel can
+ * offer the raw response alongside the friendly summary.
+ */
 export function interpret(status, body) {
+  return { ...describe(status, body), raw: { status, body } }
+}
+
+function describe(status, body) {
   if (status === 0 || body === null) {
     return {
       tone: 'error',
