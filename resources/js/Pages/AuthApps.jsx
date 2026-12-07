@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Head, Link } from '@inertiajs/react';
 import DashboardLayout from '@/Layouts/DashboardLayout';
 import { FaPlusCircle, FaCopy, FaEllipsisV } from 'react-icons/fa';
@@ -12,8 +12,10 @@ export default function AuthAppIndex() {
   const [loading, setLoading] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [dropdownOpenId, setDropdownOpenId] = useState(null);
+  const [dropdownPos, setDropdownPos] = useState({ x: 0, y: 0 });
   const [showTokenId, setShowTokenId] = useState(null);
   const [confirmAction, setConfirmAction] = useState(null); // { type: 'delete' | 'status', id: number }
+  const dropdownRef = useRef(null);
 
   const PERMISSION_GROUPS = [
     { label: 'Individual', items: [
@@ -47,6 +49,8 @@ export default function AuthAppIndex() {
     }));
   };
 
+  const appById = (id) => apps.find((a) => a.id === id);
+
   const fetchApps = async () => {
     try {
       const response = await axios.get('/api/v1/auth-apps');
@@ -59,6 +63,16 @@ export default function AuthAppIndex() {
   useEffect(() => {
     fetchApps();
   }, []);
+
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (dropdownOpenId !== null && dropdownRef.current && !dropdownRef.current.contains(e.target)) {
+        setDropdownOpenId(null);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, [dropdownOpenId]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -196,38 +210,63 @@ export default function AuthAppIndex() {
                     </span>
                   </td>
                   <td className="py-2 px-4">{app.last_accessed_at || 'Never'}</td>
-                  <td className="py-2 px-4 relative">
-                    <button onClick={() => setDropdownOpenId(dropdownOpenId === app.id ? null : app.id)}>
+                  <td className="py-2 px-4">
+                    <button onClick={(e) => {
+                      setDropdownPos({ x: e.clientX, y: e.clientY });
+                      setDropdownOpenId(dropdownOpenId === app.id ? null : app.id);
+                    }}>
                       <FaEllipsisV />
                     </button>
-                    {dropdownOpenId === app.id && (
-                      <div className="absolute right-0 mt-2 w-48 bg-white border border-gray-200 rounded-lg shadow-lg z-50">
-                        <button
-                          className="block w-full text-left px-4 py-2 hover:bg-gray-100 text-sm"
-                          onClick={() => handleEdit(app)}
-                        >
-                          Edit
-                        </button>
-                        <button
-                          className="block w-full text-left px-4 py-2 hover:bg-gray-100 text-sm"
-                          onClick={() => setConfirmAction({ type: 'status', id: app.id })}
-                        >
-                          {app.status ? 'Deactivate' : 'Activate'}
-                        </button>
-                        <button
-                          className="block w-full text-left px-4 py-2 text-red-600 hover:bg-red-50 text-sm"
-                          onClick={() => setConfirmAction({ type: 'delete', id: app.id })}
-                        >
-                          Delete
-                        </button>
-                      </div>
-                    )}
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
+
+        {/* Actions dropdown (rendered outside table to avoid overflow clipping) */}
+        {dropdownOpenId !== null && (
+          <div
+            ref={dropdownRef}
+            className="fixed bg-white border border-gray-200 rounded-lg shadow-lg z-[60] w-48"
+            style={{
+              left: dropdownPos.x - 150,
+              top: dropdownPos.y + 8,
+            }}
+          >
+            <button
+              className="block w-full text-left px-4 py-2 hover:bg-gray-100 text-sm"
+              onClick={(e) => {
+                e.stopPropagation();
+                handleEdit(appById(dropdownOpenId));
+                setDropdownOpenId(null);
+              }}
+            >
+              Edit
+            </button>
+            <button
+              className="block w-full text-left px-4 py-2 hover:bg-gray-100 text-sm"
+              onClick={(e) => {
+                e.stopPropagation();
+                const app = appById(dropdownOpenId);
+                setConfirmAction({ type: 'status', id: app.id });
+                setDropdownOpenId(null);
+              }}
+            >
+              {appById(dropdownOpenId).status ? 'Deactivate' : 'Activate'}
+            </button>
+            <button
+              className="block w-full text-left px-4 py-2 text-red-600 hover:bg-red-50 text-sm"
+              onClick={(e) => {
+                e.stopPropagation();
+                setConfirmAction({ type: 'delete', id: dropdownOpenId });
+                setDropdownOpenId(null);
+              }}
+            >
+              Delete
+            </button>
+          </div>
+        )}
 
         {/* App Modal */}
         {showModal && (
