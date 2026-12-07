@@ -8,12 +8,44 @@ import axios from 'axios';
 export default function AuthAppIndex() {
   const [apps, setApps] = useState([]);
   const [showModal, setShowModal] = useState(false);
-  const [form, setForm] = useState({ app_name: '', whitelisted_ips: '', description: '' });
+  const [form, setForm] = useState({ app_name: '', whitelisted_ips: '', description: '', permissions: [] });
   const [loading, setLoading] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [dropdownOpenId, setDropdownOpenId] = useState(null);
   const [showTokenId, setShowTokenId] = useState(null);
   const [confirmAction, setConfirmAction] = useState(null); // { type: 'delete' | 'status', id: number }
+
+  const PERMISSION_GROUPS = [
+    { label: 'Individual', items: [
+      { key: 'individual.lookup', label: 'Tax ID lookup' },
+      { key: 'individual.register', label: 'Complete registration' },
+    ]},
+    { label: 'Non-Individual', items: [
+      { key: 'non_individual.lookup', label: 'Tax ID lookup' },
+      { key: 'non_individual.register', label: 'Complete registration' },
+    ]},
+    { label: 'Resolve & verify', items: [
+      { key: 'resolve', label: 'Resolve cooperatives and MDAs' },
+      { key: 'verify', label: 'Tax ID verification' },
+    ]},
+    { label: 'Reference data', items: [
+      { key: 'lookups.view', label: 'View reference lookups' },
+    ]},
+    { label: 'Administration', items: [
+      { key: 'api_keys.manage', label: 'Manage partner API keys' },
+      { key: 'admins.manage', label: 'Manage admins' },
+      { key: 'logs.view', label: 'View JRB activity log' },
+    ]},
+  ];
+
+  const togglePermission = (key) => {
+    setForm((f) => ({
+      ...f,
+      permissions: f.permissions.includes(key)
+        ? f.permissions.filter((p) => p !== key)
+        : [...f.permissions, key],
+    }));
+  };
 
   const fetchApps = async () => {
     try {
@@ -59,6 +91,7 @@ export default function AuthAppIndex() {
       app_name: app.app_name,
       whitelisted_ips: app.whitelisted_ips.join(', '),
       description: app.description || '',
+      permissions: app.permissions || [],
     });
     setEditingId(app.id);
     setShowModal(true);
@@ -105,7 +138,7 @@ export default function AuthAppIndex() {
 
           <button
             onClick={() => {
-              setForm({ app_name: '', whitelisted_ips: '', description: '' });
+      setForm({ app_name: '', whitelisted_ips: '', description: '', permissions: [] });
               setEditingId(null);
               setShowModal(true);
             }}
@@ -233,6 +266,35 @@ export default function AuthAppIndex() {
                     value={form.description}
                     onChange={(e) => setForm({ ...form, description: e.target.value })}
                   />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium mb-2">Permissions</label>
+                  <p className="text-xs text-gray-500 mb-3">Select the endpoints this API key may call.</p>
+                  <div className="space-y-2">
+                    {PERMISSION_GROUPS.map((group) => (
+                      <div key={group.label} className="mb-3">
+                        <div className="text-xs font-semibold text-gray-700 mb-1 uppercase tracking-wider">
+                          {group.label}
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                          {group.items.map((item) => (
+                            <label
+                              key={item.key}
+                              className="flex items-center gap-2 p-1.5 border border-gray-300 rounded hover:bg-gray-50 cursor-pointer"
+                            >
+                              <input
+                                type="checkbox"
+                                checked={form.permissions.includes(item.key)}
+                                onChange={() => togglePermission(item.key)}
+                                className="w-4 h-4 text-green-700 border-gray-300 rounded focus:ring-green-500"
+                              />
+                              <span className="text-sm">{item.label}</span>
+                            </label>
+                          ))}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
                 </div>
                 <div className="flex justify-end gap-2">
                   <button

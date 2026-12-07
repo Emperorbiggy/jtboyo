@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 use App\Models\AuthApp;
 use App\Services\TokenService;
 use Illuminate\Support\Facades\Validator;
+use App\Support\Permissions;
 
 class ApiController extends Controller
 {
@@ -16,6 +17,8 @@ class ApiController extends Controller
         'app_name' => 'required|string|max:255',
         'whitelisted_ips' => 'required|string',
         'description' => 'nullable|string',
+        'permissions' => 'nullable|array',
+        'permissions.*' => 'in:' . implode(',', Permissions::all()),
     ]);
 
     if ($validator->fails()) {
@@ -36,6 +39,7 @@ class ApiController extends Controller
         'status' => true,
         'description' => $data['description'] ?? null,
         'last_accessed_at' => null,
+        'permissions' => $data['permissions'] ?? [],
     ]);
 
     return response()->json([
@@ -67,6 +71,8 @@ class ApiController extends Controller
         'app_name' => 'required|string|max:255',
         'whitelisted_ips' => 'required|string',
         'description' => 'nullable|string',
+        'permissions' => 'nullable|array',
+        'permissions.*' => 'in:' . implode(',', Permissions::all()),
     ]);
 
     if ($validator->fails()) {
@@ -77,6 +83,7 @@ class ApiController extends Controller
         'app_name' => $request->app_name,
         'whitelisted_ips' => explode(',', $request->whitelisted_ips), // ✅ fixed
         'description' => $request->description,
+        'permissions' => $request->permissions ?? [],
     ]);
 
     return response()->json(['success' => true, 'message' => 'App updated successfully.', 'data' => $authApp]);
