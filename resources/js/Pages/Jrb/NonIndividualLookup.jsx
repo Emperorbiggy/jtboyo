@@ -51,7 +51,7 @@ export default function NonIndividualLookup() {
               required
               value={form.regNo}
               onChange={set}
-              placeholder="RC1504347"
+              placeholder="1504347"
             />
             <LookupSelect
               path="/lookups/organization-types"
