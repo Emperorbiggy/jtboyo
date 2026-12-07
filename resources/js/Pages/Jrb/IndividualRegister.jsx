@@ -49,7 +49,7 @@ export default function IndividualRegister() {
     const params = new URLSearchParams(window.location.search)
     const carried = {}
 
-    for (const key of ['nin', 'firstName', 'lastName', 'dateOfBirth']) {
+    for (const key of ['nin', 'firstName', 'lastName', 'genderId', 'dateOfBirth']) {
       const value = params.get(key)
       if (value) carried[key] = value
     }

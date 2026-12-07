@@ -6,7 +6,9 @@ import ResultPanel from '@/Components/Jrb/ResultPanel'
 import { Field, DateField, Section, SubmitButton } from '@/Components/Jrb/Form'
 import { postJrb, interpret } from '@/lib/jrb'
 
-const EMPTY = { nin: '', firstName: '', lastName: '', dateOfBirth: '' }
+import LookupSelect from '@/Components/Jrb/LookupSelect'
+
+const EMPTY = { nin: '', firstName: '', lastName: '', genderId: '', dateOfBirth: '' }
 
 export default function IndividualLookup() {
   const [form, setForm] = useState(EMPTY)
@@ -30,6 +32,7 @@ export default function IndividualLookup() {
     `/jrb/individual/register?nin=${encodeURIComponent(form.nin)}` +
     `&firstName=${encodeURIComponent(form.firstName)}` +
     `&lastName=${encodeURIComponent(form.lastName)}` +
+    `&genderId=${encodeURIComponent(form.genderId)}` +
     `&dateOfBirth=${encodeURIComponent(form.dateOfBirth)}`
 
   return (
@@ -56,6 +59,7 @@ export default function IndividualLookup() {
             <DateField name="dateOfBirth" label="Date of birth" required value={form.dateOfBirth} onChange={set} />
             <Field name="firstName" label="First name" required value={form.firstName} onChange={set} />
             <Field name="lastName" label="Last name" required value={form.lastName} onChange={set} />
+            <LookupSelect path="/lookups/genders" name="genderId" label="Gender" required value={form.genderId} onChange={set} />
           </Section>
 
           <div className="flex items-center gap-3">

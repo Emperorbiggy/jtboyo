@@ -61,9 +61,10 @@ export const ENDPOINTS = [
       ['nin', 'string · 11 digits', true, 'National Identification Number.'],
       ['firstName', 'string', true, 'As on the NIN record.'],
       ['lastName', 'string', true, 'As on the NIN record.'],
+      ['genderId', 'integer', true, 'From /lookups/genders.'],
       ['dateOfBirth', DATE, true, 'As on the NIN record.'],
     ],
-    body: { nin: '54673205375', firstName: 'Ayodeji', lastName: 'Ajayi', dateOfBirth: '10/04/1999' },
+    body: { nin: '54673205375', firstName: 'Ayodeji', lastName: 'Ajayi', genderId: 1, dateOfBirth: '10/04/1999' },
     responses: [
       {
         status: 200,

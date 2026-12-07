@@ -152,6 +152,7 @@ class JtbController extends Controller
             'nin' => 'required|string|digits:11',
             'firstName' => 'required|string',
             'lastName' => 'required|string',
+            'genderId' => 'required|integer|min:1',
             'dateOfBirth' => 'required|date_format:d/m/Y',
         ]);
 

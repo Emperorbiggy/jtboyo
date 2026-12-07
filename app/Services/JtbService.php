@@ -262,7 +262,7 @@ class JtbService
      * 200 = found, 202 = found but record incomplete (go to registration),
      * 404 = no record.
      *
-     * @param array{nin:string,firstName:string,lastName:string,dateOfBirth:string} $payload
+     * @param array{nin:string,firstName:string,lastName:string,genderId:int,dateOfBirth:string} $payload
      */
     public function individualFirstLevelLookup(string $token, array $payload): array
     {

@@ -10,6 +10,21 @@ use Symfony\Component\HttpFoundation\Response;
 
 class VerifyApiAccess
 {
+    /**
+     * Each v1 API route mapped to the permission an AuthApp must hold.
+     * Routes not listed here are not reachable through this middleware group.
+     */
+    protected const ROUTE_PERMISSIONS = [
+        'v1/individual/lookup' => 'individual.lookup',
+        'v1/individual/register' => 'individual.register',
+        'v1/non-individual/lookup' => 'non_individual.lookup',
+        'v1/non-individual/register' => 'non_individual.register',
+        'v1/cooperative/resolve' => 'resolve',
+        'v1/mda/resolve' => 'resolve',
+        'v1/taxid/verify' => 'verify',
+        'v1/verify-tin' => 'verify',
+    ];
+
     public function handle(Request $request, Closure $next): Response
     {
         $authHeader = $request->header('Authorization');
@@ -46,6 +61,26 @@ class VerifyApiAccess
             return response()->json(['error' => 'Your IP address is not whitelisted.'], 403);
         }
 
+        // Per-endpoint permission check.
+        $path = $request->path();
+        $requiredPermission = $this->permissionForPath($path);
+
+        if ($requiredPermission !== null && !$authApp->hasPermission($requiredPermission)) {
+            Log::channel('api')->warning('Auth failed - permission denied', [
+                'app_id' => $authApp->id,
+                'app_name' => $authApp->app_name,
+                'ip' => $requestIp,
+                'path' => $path,
+                'required_permission' => $requiredPermission,
+                'app_permissions' => $authApp->permissions,
+            ]);
+
+            return response()->json([
+                'error' => 'This API key is not permitted to call ' . $path . '.',
+                'required_permission' => $requiredPermission,
+            ], 403);
+        }
+
         $authApp->increment('request_count');
         $authApp->update(['last_accessed_at' => now()]);
 
@@ -67,5 +102,19 @@ class VerifyApiAccess
         ]);
 
         return $response;
+    }
+
+    /**
+     * Return the permission key required for a given API path, or null when
+     * the path is not subject to per-endpoint gating.
+     */
+    protected function permissionForPath(string $path): ?string
+    {
+        // Reference lookups share one permission.
+        if (str_starts_with($path, 'v1/lookups/')) {
+            return 'lookups.view';
+        }
+
+        return self::ROUTE_PERMISSIONS[$path] ?? null;
     }
 }

@@ -10,6 +10,7 @@ class AuthApp extends Model
         'app_name',
         'token',
         'whitelisted_ips',
+        'permissions',
         'request_count',
         'status',
         'last_accessed_at',
@@ -18,7 +19,17 @@ class AuthApp extends Model
 
     protected $casts = [
         'whitelisted_ips' => 'array',
+        'permissions' => 'array',
         'last_accessed_at' => 'datetime',
         'status' => 'boolean',
     ];
+
+    /**
+     * Check if this app is allowed to call a given permission key.
+     * An empty or null permissions list means no endpoint access.
+     */
+    public function hasPermission(string $permission): bool
+    {
+        return in_array($permission, (array) $this->permissions, true);
+    }
 }

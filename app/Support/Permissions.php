@@ -21,6 +21,9 @@ class Permissions
             'resolve' => 'Resolve cooperatives and MDAs',
             'verify' => 'Tax ID verification',
         ],
+        'Reference data' => [
+            'lookups.view' => 'View reference lookups',
+        ],
         'Administration' => [
             'api_keys.manage' => 'Manage partner API keys',
             'admins.manage' => 'Manage admins',
