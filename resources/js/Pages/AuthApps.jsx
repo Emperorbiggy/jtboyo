@@ -201,21 +201,21 @@ export default function AuthAppIndex() {
                       <FaEllipsisV />
                     </button>
                     {dropdownOpenId === app.id && (
-                      <div className="absolute right-0 mt-2 w-40 bg-white border rounded shadow z-10">
+                      <div className="absolute right-0 mt-2 w-48 bg-white border border-gray-200 rounded-lg shadow-lg z-50">
                         <button
-                          className="block w-full text-left px-4 py-2 hover:bg-gray-100"
+                          className="block w-full text-left px-4 py-2 hover:bg-gray-100 text-sm"
                           onClick={() => handleEdit(app)}
                         >
                           Edit
                         </button>
                         <button
-                          className="block w-full text-left px-4 py-2 hover:bg-gray-100"
+                          className="block w-full text-left px-4 py-2 hover:bg-gray-100 text-sm"
                           onClick={() => setConfirmAction({ type: 'status', id: app.id })}
                         >
                           {app.status ? 'Deactivate' : 'Activate'}
                         </button>
                         <button
-                          className="block w-full text-left px-4 py-2 text-red-600 hover:bg-red-50"
+                          className="block w-full text-left px-4 py-2 text-red-600 hover:bg-red-50 text-sm"
                           onClick={() => setConfirmAction({ type: 'delete', id: app.id })}
                         >
                           Delete
@@ -231,92 +231,94 @@ export default function AuthAppIndex() {
 
         {/* App Modal */}
         {showModal && (
-          <div className="fixed inset-0 bg-black bg-opacity-30 flex items-center justify-center z-50">
-            <div className="bg-white p-6 rounded-lg shadow-xl w-full max-w-md">
-              <h2 className="text-xl font-bold text-green-700 mb-4">
-                {editingId ? 'Edit App' : 'Register New App'}
-              </h2>
-              <form onSubmit={handleSubmit} className="space-y-4">
-                <div>
-                  <label className="block text-sm font-medium">App Name</label>
-                  <input
-                    type="text"
-                    className="w-full border border-gray-300 rounded p-2"
-                    value={form.app_name}
-                    onChange={(e) => setForm({ ...form, app_name: e.target.value })}
-                    required
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium">Whitelisted IPs</label>
-                  <input
-                    type="text"
-                    className="w-full border border-gray-300 rounded p-2"
-                    placeholder="Comma separated"
-                    value={form.whitelisted_ips}
-                    onChange={(e) => setForm({ ...form, whitelisted_ips: e.target.value })}
-                    required
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium">Description</label>
-                  <textarea
-                    className="w-full border border-gray-300 rounded p-2"
-                    rows={3}
-                    value={form.description}
-                    onChange={(e) => setForm({ ...form, description: e.target.value })}
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium mb-2">Permissions</label>
-                  <p className="text-xs text-gray-500 mb-3">Select the endpoints this API key may call.</p>
-                  <div className="space-y-2">
-                    {PERMISSION_GROUPS.map((group) => (
-                      <div key={group.label} className="mb-3">
-                        <div className="text-xs font-semibold text-gray-700 mb-1 uppercase tracking-wider">
-                          {group.label}
-                        </div>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                          {group.items.map((item) => (
-                            <label
-                              key={item.key}
-                              className="flex items-center gap-2 p-1.5 border border-gray-300 rounded hover:bg-gray-50 cursor-pointer"
-                            >
-                              <input
-                                type="checkbox"
-                                checked={form.permissions.includes(item.key)}
-                                onChange={() => togglePermission(item.key)}
-                                className="w-4 h-4 text-green-700 border-gray-300 rounded focus:ring-green-500"
-                              />
-                              <span className="text-sm">{item.label}</span>
-                            </label>
-                          ))}
-                        </div>
-                      </div>
-                    ))}
+          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+            <div className="bg-white rounded-lg shadow-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+              <div className="p-6">
+                <h2 className="text-xl font-bold text-green-700 mb-4">
+                  {editingId ? 'Edit App' : 'Register New App'}
+                </h2>
+                <form onSubmit={handleSubmit} className="space-y-5">
+                  <div>
+                    <label className="block text-sm font-medium">App Name</label>
+                    <input
+                      type="text"
+                      className="w-full border border-gray-300 rounded p-2"
+                      value={form.app_name}
+                      onChange={(e) => setForm({ ...form, app_name: e.target.value })}
+                      required
+                    />
                   </div>
-                </div>
-                <div className="flex justify-end gap-2">
-                  <button
-                    type="button"
-                    className="text-gray-600 hover:text-black"
-                    onClick={() => {
-                      setShowModal(false);
-                      setEditingId(null);
-                    }}
-                    disabled={loading}
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    className="bg-green-700 text-white px-4 py-2 rounded hover:bg-green-800"
-                    disabled={loading}
-                  >
-                    {loading ? 'Submitting...' : editingId ? 'Update' : 'Submit'}
-                  </button>
-                </div>
-              </form>
+                  <div>
+                    <label className="block text-sm font-medium">Whitelisted IPs</label>
+                    <input
+                      type="text"
+                      className="w-full border border-gray-300 rounded p-2"
+                      placeholder="Comma separated"
+                      value={form.whitelisted_ips}
+                      onChange={(e) => setForm({ ...form, whitelisted_ips: e.target.value })}
+                      required
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium">Description</label>
+                    <textarea
+                      className="w-full border border-gray-300 rounded p-2"
+                      rows={3}
+                      value={form.description}
+                      onChange={(e) => setForm({ ...form, description: e.target.value })}
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium mb-2">Permissions</label>
+                    <p className="text-xs text-gray-500 mb-3">Select the endpoints this API key may call.</p>
+                    <div className="space-y-2">
+                      {PERMISSION_GROUPS.map((group) => (
+                        <div key={group.label} className="mb-3">
+                          <div className="text-xs font-semibold text-gray-700 mb-1 uppercase tracking-wider">
+                            {group.label}
+                          </div>
+                          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                            {group.items.map((item) => (
+                              <label
+                                key={item.key}
+                                className="flex items-center gap-2 p-1.5 border border-gray-300 rounded hover:bg-gray-50 cursor-pointer"
+                              >
+                                <input
+                                  type="checkbox"
+                                  checked={form.permissions.includes(item.key)}
+                                  onChange={() => togglePermission(item.key)}
+                                  className="w-4 h-4 text-green-700 border-gray-300 rounded focus:ring-green-500"
+                                />
+                                <span className="text-sm">{item.label}</span>
+                              </label>
+                            ))}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="flex justify-end gap-2 pt-2">
+                    <button
+                      type="button"
+                      className="text-gray-600 hover:text-black"
+                      onClick={() => {
+                        setShowModal(false);
+                        setEditingId(null);
+                      }}
+                      disabled={loading}
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="submit"
+                      className="bg-green-700 text-white px-4 py-2 rounded hover:bg-green-800"
+                      disabled={loading}
+                    >
+                      {loading ? 'Submitting...' : editingId ? 'Update' : 'Submit'}
+                    </button>
+                  </div>
+                </form>
+              </div>
             </div>
           </div>
         )}
