@@ -121,7 +121,12 @@ class PartnerApiTest extends TestCase
             ->assertForbidden();
 
         $this->actingAs(User::factory()->create(['permissions' => ['api_keys.manage']]))
-            ->postJson('/api/v1/generate-token', ['app_name' => 'Consultant B', 'whitelisted_ips' => '1.1.1.1'])
+            ->postJson('/api/v1/generate-token', [
+                'app_name' => 'Consultant B',
+                'full_name' => 'Jane Doe',
+                'email' => 'jane@example.com',
+                'whitelisted_ips' => '1.1.1.1',
+            ])
             ->assertCreated();
     }
 }

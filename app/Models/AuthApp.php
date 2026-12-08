@@ -8,6 +8,8 @@ class AuthApp extends Model
 {
     protected $fillable = [
         'app_name',
+        'full_name',
+        'email',
         'token',
         'whitelisted_ips',
         'permissions',

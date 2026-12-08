@@ -8,7 +8,7 @@ import axios from 'axios';
 export default function AuthAppIndex() {
   const [apps, setApps] = useState([]);
   const [showModal, setShowModal] = useState(false);
-  const [form, setForm] = useState({ app_name: '', whitelisted_ips: '', description: '', permissions: [] });
+  const [form, setForm] = useState({ app_name: '', full_name: '', email: '', whitelisted_ips: '', description: '', permissions: [] });
   const [loading, setLoading] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [dropdownOpenId, setDropdownOpenId] = useState(null);
@@ -103,6 +103,8 @@ export default function AuthAppIndex() {
   const handleEdit = (app) => {
     setForm({
       app_name: app.app_name,
+      full_name: app.full_name || '',
+      email: app.email || '',
       whitelisted_ips: app.whitelisted_ips.join(', '),
       description: app.description || '',
       permissions: app.permissions || [],
@@ -152,7 +154,7 @@ export default function AuthAppIndex() {
 
           <button
             onClick={() => {
-      setForm({ app_name: '', whitelisted_ips: '', description: '', permissions: [] });
+      setForm({ app_name: '', full_name: '', email: '', whitelisted_ips: '', description: '', permissions: [] });
               setEditingId(null);
               setShowModal(true);
             }}
@@ -167,6 +169,8 @@ export default function AuthAppIndex() {
             <thead>
               <tr className="text-left border-b">
                 <th className="py-2 px-4">App Name</th>
+                <th className="py-2 px-4">Contact Name</th>
+                <th className="py-2 px-4">Email</th>
                 <th className="py-2 px-4">Token</th>
                 <th className="py-2 px-4">Whitelisted IPs</th>
                 <th className="py-2 px-4">Status</th>
@@ -178,6 +182,8 @@ export default function AuthAppIndex() {
               {apps.map((app) => (
                 <tr key={app.id} className="border-b hover:bg-gray-50">
                   <td className="py-2 px-4">{app.app_name}</td>
+                  <td className="py-2 px-4">{app.full_name || '—'}</td>
+                  <td className="py-2 px-4 text-xs">{app.email || '—'}</td>
                   <td className="py-2 px-4 text-xs">
                     {showTokenId === app.id ? (
                       <span className="break-all">{app.token}</span>
@@ -277,18 +283,40 @@ export default function AuthAppIndex() {
                   {editingId ? 'Edit App' : 'Register New App'}
                 </h2>
                 <form onSubmit={handleSubmit} className="space-y-5">
-                  <div>
-                    <label className="block text-sm font-medium">App Name</label>
-                    <input
-                      type="text"
-                      className="w-full border border-gray-300 rounded p-2"
-                      value={form.app_name}
-                      onChange={(e) => setForm({ ...form, app_name: e.target.value })}
-                      required
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium">Whitelisted IPs</label>
+                <div>
+                  <label className="block text-sm font-medium">App Name</label>
+                  <input
+                    type="text"
+                    className="w-full border border-gray-300 rounded p-2"
+                    value={form.app_name}
+                    onChange={(e) => setForm({ ...form, app_name: e.target.value })}
+                    required
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium">Contact Full Name</label>
+                  <input
+                    type="text"
+                    className="w-full border border-gray-300 rounded p-2"
+                    value={form.full_name}
+                    onChange={(e) => setForm({ ...form, full_name: e.target.value })}
+                    required
+                    placeholder="e.g. John Doe"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium">Contact Email</label>
+                  <input
+                    type="email"
+                    className="w-full border border-gray-300 rounded p-2"
+                    value={form.email}
+                    onChange={(e) => setForm({ ...form, email: e.target.value })}
+                    required
+                    placeholder="consultant@example.com"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium">Whitelisted IPs</label>
                     <input
                       type="text"
                       className="w-full border border-gray-300 rounded p-2"

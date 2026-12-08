@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Services\JtbService;
+use App\Models\Registration;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -194,7 +195,32 @@ class JtbController extends Controller
 
         $data = $this->castBooleans($data, ['isResident', 'isExporter', 'isImporter']);
 
-        return $this->proxy(fn ($t) => $this->jtbService->individualCompleteRegistration($t, $data));
+        $token = $this->jtbService->token();
+
+        if (!$token) {
+            return $this->unavailable();
+        }
+
+        $result = $this->jtbService->individualCompleteRegistration($token, $data);
+        $body = $result['body'];
+        $status = $result['status'];
+
+        $registration = Registration::create([
+            'type' => 'individual',
+            'tax_id' => $body['taxId'] ?? null,
+            'status' => $body['status'] ?? null,
+            'message' => $body['message'] ?? null,
+            'source' => $body['source'] ?? null,
+            'success' => $body['success'] ?? false,
+            'error' => $body['error'] ?? null,
+            'request_data' => $data,
+            'response_data' => $body,
+            'user_id' => auth()->id(),
+            'auth_app_id' => request()?->attributes->get('auth_app_id'),
+            'ip' => request()?->ip(),
+        ]);
+
+        return response()->json($body, $status);
     }
 
     /* ---------------------------------------------------------------------
@@ -251,7 +277,32 @@ class JtbController extends Controller
         $data = $this->castBooleans($data, ['isExporter', 'isImporter', 'isLandlord']);
         $data['shareCapital'] = (float) $data['shareCapital'];
 
-        return $this->proxy(fn ($t) => $this->jtbService->nonIndividualCompleteRegistration($t, $data));
+        $token = $this->jtbService->token();
+
+        if (!$token) {
+            return $this->unavailable();
+        }
+
+        $result = $this->jtbService->nonIndividualCompleteRegistration($token, $data);
+        $body = $result['body'];
+        $status = $result['status'];
+
+        $registration = Registration::create([
+            'type' => 'non_individual',
+            'tax_id' => $body['taxId'] ?? null,
+            'status' => $body['status'] ?? null,
+            'message' => $body['message'] ?? null,
+            'source' => $body['source'] ?? null,
+            'success' => $body['success'] ?? false,
+            'error' => $body['error'] ?? null,
+            'request_data' => $data,
+            'response_data' => $body,
+            'user_id' => auth()->id(),
+            'auth_app_id' => request()?->attributes->get('auth_app_id'),
+            'ip' => request()?->ip(),
+        ]);
+
+        return response()->json($body, $status);
     }
 
     /* ---------------------------------------------------------------------
